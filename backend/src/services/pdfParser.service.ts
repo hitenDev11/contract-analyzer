@@ -1,4 +1,3 @@
-
 import { PDFParse } from 'pdf-parse';
 
 export const extractTextFromPDF = async (
@@ -23,6 +22,11 @@ export const extractTextFromPDF = async (
   }
 };
 
+/**
+ * Splits normalized PDF text into overlapping chunks without breaking words.
+ * Targets `chunkSize` (default 800 chars) and `overlap` (default 100 chars)
+ * while snapping boundaries to whitespace so clauses are never cut mid-word.
+ */
 export const splitIntoChunks = (
   text: string,
   chunkSize: number = 800,
@@ -43,22 +47,79 @@ export const splitIntoChunks = (
   }
 
   const cleanedText = text.replace(/\s+/g, ' ').trim();
+  if (!cleanedText) {
+    return [];
+  }
 
   const chunks: string[] = [];
   let startIndex = 0;
 
   while (startIndex < cleanedText.length) {
-    const chunk = cleanedText.substring(
-      startIndex,
-      startIndex + chunkSize
-    );
+    const rawEnd = Math.min(startIndex + chunkSize, cleanedText.length);
+    let endIndex = rawEnd;
 
-    if (chunk.trim().length > 0) {
+    // Snap chunk end backward to a word boundary unless already at whitespace or end of text
+    if (
+      endIndex < cleanedText.length &&
+      cleanedText[endIndex] !== ' ' &&
+      cleanedText[endIndex - 1] !== ' '
+    ) {
+      const lastSpace = cleanedText.lastIndexOf(' ', endIndex - 1);
+      if (lastSpace > startIndex) {
+        endIndex = lastSpace;
+      }
+    }
+
+    const chunk = cleanedText.substring(startIndex, endIndex).trim();
+    if (chunk.length > 0) {
       chunks.push(chunk);
     }
 
-    const step = chunkSize - overlap;
-    startIndex += step;
+    // Stop cleanly once the end of the document has been included
+    if (endIndex >= cleanedText.length) {
+      break;
+    }
+
+    if (overlap === 0) {
+      let nextStart = endIndex;
+      while (nextStart < cleanedText.length && cleanedText[nextStart] === ' ') {
+        nextStart++;
+      }
+      startIndex = nextStart;
+      continue;
+    }
+
+    // Choose next start near (endIndex - overlap), snapped to a complete word boundary
+    const targetStart = Math.max(startIndex + 1, endIndex - overlap);
+    let nextStart = targetStart;
+
+    if (
+      nextStart < cleanedText.length &&
+      cleanedText[nextStart - 1] !== ' ' &&
+      cleanedText[nextStart] !== ' '
+    ) {
+      // Prefer walking slightly backward to keep at least `overlap` chars when a word boundary exists
+      const prevSpace = cleanedText.lastIndexOf(' ', nextStart - 1);
+      if (prevSpace >= startIndex) {
+        nextStart = prevSpace + 1;
+      } else {
+        const nextSpace = cleanedText.indexOf(' ', nextStart);
+        if (nextSpace !== -1 && nextSpace + 1 < endIndex) {
+          nextStart = nextSpace + 1;
+        }
+      }
+    }
+
+    while (nextStart < cleanedText.length && cleanedText[nextStart] === ' ') {
+      nextStart++;
+    }
+
+    // Guarantee forward progress even on adversarial input with no spaces
+    if (nextStart <= startIndex) {
+      nextStart = Math.min(cleanedText.length, startIndex + Math.max(1, chunkSize - overlap));
+    }
+
+    startIndex = nextStart;
   }
 
   return chunks;

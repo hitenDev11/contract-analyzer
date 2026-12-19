@@ -1,15 +1,6 @@
 
-import { GoogleGenerativeAI } from '@google/generative-ai';
+import { callAI } from './aiClient.service';
 import type { ConversationMessage } from './rag.service';
-
-const genAI = new GoogleGenerativeAI(
-  process.env.GEMINI_API_KEY || ''
-);
-
-const model = genAI.getGenerativeModel({
-  model: 'gemini-3.5-flash-lite',
-});
-
 
 const shouldRewriteQuestion = (
   question: string,
@@ -97,11 +88,19 @@ Rules:
 - Return only the rewritten question as plain text.
 `;
 
-  // Step 4: Call Gemini to rewrite the question
+  // Step 4: Call centralized Gemini client to rewrite the question
   try {
-    const response = await model.generateContent(prompt);
+    const rawResponse = await callAI(
+      'You rewrite follow-up questions for contract document retrieval into standalone search queries.',
+      prompt,
+      {
+        operation: 'question_rewrite',
+        temperature: 0.1,
+        maxOutputTokens: 256,
+      }
+    );
 
-    const rewrittenQuestion = response.response.text().trim();
+    const rewrittenQuestion = rawResponse.trim();
 
     // Step 5: Validate the rewritten question
     if (
@@ -114,9 +113,9 @@ Rules:
     return rewrittenQuestion;
 
   } catch (error) {
-    console.error('Question rewriting failed:', error);
+    console.error('Question rewriting failed, falling back to original question.');
 
-    // If Gemini fails, continue using the original question
+    // If Gemini fails or hits rate limits, continue using the original question
     return trimmedQuestion;
   }
 };

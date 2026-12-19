@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
+import { randomUUID } from 'crypto';
 import fs from 'fs';
-import ContractModel from '../models/contract.model';
+import ContractModel, { RiskAnalysisCheckpoint } from '../models/contract.model';
 import ContractChunkModel from '../models/contract-chunks.model';
 import { extractTextFromPDF, splitIntoChunks } from '../services/pdfParser.service';
 import { getEmbedding, TaskType } from '../services/aiClient.service';
@@ -11,6 +12,18 @@ import { MAX_FILE_SIZE } from '../middleware/upload.middleware';
 import mongoose, { Types } from 'mongoose';
 import PendingFileDeletionModel from '../models/pending-file-deletion.model';
 import ChatMessageModel from '../models/chat-message.model';
+import { analyzeContractRisks } from '../services/riskAnalysis.service';
+import { env } from '../config/env';
+import {
+  acquireRiskAnalysisSlots,
+  assertRiskAnalysisBudgetAvailable,
+  getUserDailyRiskAttempts,
+  releaseRiskAnalysisSlots,
+  renewRiskAnalysisSlots,
+  reserveUserDailyRiskAttempt,
+  rollbackUserDailyRiskAttempt,
+  RiskSlotClaim,
+} from '../services/geminiQuota.service';
 
 
 
@@ -153,9 +166,12 @@ export const uploadContract = asyncHandler(async (req: Request, res: Response): 
     }> = [];
 
     // Generate embeddings sequentially using RETRIEVAL_DOCUMENT task type
+    // Enable bounded minute-window wait so valid large uploads (>60 chunks) do not fail mid-upload
     for (let i = 0; i < textChunks.length; i++) {
       const chunkText = textChunks[i];
-      const embedding = await getEmbedding(chunkText, TaskType.RETRIEVAL_DOCUMENT);
+      const embedding = await getEmbedding(chunkText, TaskType.RETRIEVAL_DOCUMENT, {
+        waitOnRateLimit: true,
+      });
 
       chunkDocs.push({
         contractId: contract._id as Types.ObjectId,
@@ -213,27 +229,137 @@ export const uploadContract = asyncHandler(async (req: Request, res: Response): 
   }
 });
 
-export const getUserContracts = asyncHandler(async (req: Request, res: Response): Promise<void> => {
-  // 1. Validate authenticated user
-  const userId = req.userId;
-  if (!userId || !Types.ObjectId.isValid(userId)) {
-    throw new AppError('Unauthorized: A valid authenticated user ID is required.', 401);
+export const getUserContracts = asyncHandler(
+  async (req: Request, res: Response): Promise<void> => {
+
+    // 1. Validate authenticated user
+    const userId = req.userId;
+
+    if (!userId || !Types.ObjectId.isValid(userId)) {
+      throw new AppError(
+        'Unauthorized: A valid authenticated user ID is required.',
+        401
+      );
+    }
+
+    // 2. Extract query parameters
+    const {
+      page = '1',
+      limit = '10',
+      search = '',
+      status,
+      sort = 'newest',
+    } = req.query;
+
+    // 3. Validate pagination parameters
+    if (
+      typeof page !== 'string' ||
+      typeof limit !== 'string' ||
+      !/^\d+$/.test(page) ||
+      !/^\d+$/.test(limit)
+    ) {
+      throw new AppError('Invalid pagination parameters.', 400);
+    }
+
+    const pageNumber = Number(page);
+    const limitNumber = Number(limit);
+
+    if (
+      !Number.isSafeInteger(pageNumber) ||
+      !Number.isSafeInteger(limitNumber) ||
+      pageNumber < 1 ||
+      limitNumber < 1 ||
+      limitNumber > 50
+    ) {
+      throw new AppError('Invalid page or limit value.', 400);
+    }
+
+    const skip = (pageNumber - 1) * limitNumber;
+
+    if (!Number.isSafeInteger(skip)) {
+      throw new AppError('Page number is too large.', 400);
+    }
+
+    // 4. Build the database filter
+    const filter: {
+      userId: Types.ObjectId;
+      fileName?: { $regex: string; $options: string };
+      status?: 'processing' | 'ready' | 'failed';
+    } = {
+      userId: new Types.ObjectId(userId),
+    };
+
+    // 5. Apply filename search
+    if (typeof search !== 'string' || search.length > 100) {
+      throw new AppError('Invalid search value.', 400);
+    }
+
+    if (search.trim()) {
+      const escapedSearch = search
+        .trim()
+        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+      filter.fileName = {
+        $regex: escapedSearch,
+        $options: 'i',
+      };
+    }
+
+    // 6. Apply status filter
+    if (status !== undefined) {
+      if (
+        status !== 'processing' &&
+        status !== 'ready' &&
+        status !== 'failed'
+      ) {
+        throw new AppError('Invalid contract status.', 400);
+      }
+
+      filter.status = status;
+    }
+
+    // 7. Validate sorting
+    if (sort !== 'newest' && sort !== 'oldest') {
+      throw new AppError('Invalid sort value.', 400);
+    }
+
+    const sortOrder = sort === 'oldest' ? 1 : -1;
+
+    // 8. Fetch contracts and total count
+    const [contracts, totalContracts] = await Promise.all([
+      ContractModel.find(filter)
+        .select('_id fileName status createdAt')
+        .sort({
+          createdAt: sortOrder,
+          _id: sortOrder,
+        })
+        .skip(skip)
+        .limit(limitNumber)
+        .lean(),
+
+      ContractModel.countDocuments(filter),
+    ]);
+
+    // 9. Calculate pagination metadata
+    const totalPages = Math.ceil(
+      totalContracts / limitNumber
+    );
+
+    // 10. Send response
+    res.status(200).json({
+      success: true,
+      contracts,
+      pagination: {
+        currentPage: pageNumber,
+        limit: limitNumber,
+        totalContracts,
+        totalPages,
+        hasNextPage: pageNumber < totalPages,
+        hasPreviousPage: pageNumber > 1,
+      },
+    });
   }
-
-  // 2. Fetch user's contracts, projecting only necessary fields and sorting newest first
-  const contracts = await ContractModel.find({
-    userId: new Types.ObjectId(userId),
-  })
-    .select('_id fileName status createdAt')
-    .sort({ createdAt: -1 })
-    .lean();
-
-  // 3. Return concise list of contracts
-  res.status(200).json({
-    success: true,
-    contracts,
-  });
-});
+);
 
 export const getContractById = asyncHandler(async (req: Request, res: Response): Promise<void> => {
   // 1. Validate authenticated user ID
@@ -390,3 +516,395 @@ export const downloadContract = asyncHandler(async (req: Request, res: Response)
     downloadUrl,
   });
 });
+
+export const analyzeContract = asyncHandler(
+  async (req: Request, res: Response): Promise<void> => {
+    // 1. Authenticate the user
+    const userId = req.userId;
+
+    if (!userId || !Types.ObjectId.isValid(userId)) {
+      throw new AppError('Unauthorized user.', 401);
+    }
+
+    if (!env.RISK_ANALYSIS_ENABLED) {
+      throw new AppError(
+        'Contract risk analysis is currently disabled on the server.',
+        503
+      );
+    }
+
+    // 2. Validate the contract ID
+    const { contractId } = req.params;
+
+    if (
+      !contractId ||
+      typeof contractId !== 'string' ||
+      !Types.ObjectId.isValid(contractId)
+    ) {
+      throw new AppError('Invalid contract ID format.', 400);
+    }
+
+    const contractFilter = {
+      _id: new Types.ObjectId(contractId),
+      userId: new Types.ObjectId(userId),
+    };
+
+    // 3. Verify contract ownership
+    const contract = await ContractModel.findOne(contractFilter)
+      .select(
+        'status riskAnalysisStatus flaggedRisks riskAnalyzedAt riskAnalysisLastAttemptAt riskAnalysisLeaseExpiresAt riskAnalysisCheckpoint'
+      )
+      .lean();
+
+    if (!contract) {
+      throw new AppError('Contract not found.', 404);
+    }
+
+    // 4. Ensure the contract is ready
+    if (contract.status !== 'ready') {
+      throw new AppError(
+        'Contract is not ready for risk analysis.',
+        409
+      );
+    }
+
+    // 5. Return cached results if analysis is already completed (0 AI quota consumed)
+    if (contract.riskAnalysisStatus === 'completed') {
+      res.status(200).json({
+        success: true,
+        message: 'Returning previously generated risk analysis.',
+        cached: true,
+        data: {
+          riskAnalysisStatus: contract.riskAnalysisStatus,
+          riskAnalyzedAt: contract.riskAnalyzedAt,
+          flaggedRisks: contract.flaggedRisks,
+        },
+      });
+
+      return;
+    }
+
+    const now = new Date();
+
+    // Prevent claiming if an active, unexpired lease is currently processing this contract
+    if (
+      contract.riskAnalysisStatus === 'processing' &&
+      contract.riskAnalysisLeaseExpiresAt &&
+      new Date(contract.riskAnalysisLeaseExpiresAt).getTime() > now.getTime()
+    ) {
+      throw new AppError(
+        'Risk analysis is already in progress for this contract.',
+        409
+      );
+    }
+
+    // 6. Check retry cooldown after failed attempts
+    if (
+      contract.riskAnalysisStatus === 'failed' &&
+      contract.riskAnalysisLastAttemptAt &&
+      env.RISK_ANALYSIS_RETRY_COOLDOWN_MS > 0
+    ) {
+      const elapsedMs =
+        now.getTime() - new Date(contract.riskAnalysisLastAttemptAt).getTime();
+      if (elapsedMs < env.RISK_ANALYSIS_RETRY_COOLDOWN_MS) {
+        const retryAfterSeconds = Math.ceil(
+          (env.RISK_ANALYSIS_RETRY_COOLDOWN_MS - elapsedMs) / 1000
+        );
+        throw new AppError(
+          `Risk analysis failed recently. Please wait ${retryAfterSeconds} seconds before retrying.`,
+          429,
+          retryAfterSeconds
+        );
+      }
+    }
+
+    // 7. Validate contract size before consuming AI quota
+    const chunkCount = await ContractChunkModel.countDocuments({
+      contractId: contractFilter._id,
+    });
+
+    if (chunkCount === 0) {
+      throw new AppError(
+        'No contract chunks found for risk analysis.',
+        400
+      );
+    }
+
+    if (chunkCount > env.RISK_ANALYSIS_MAX_CHUNKS) {
+      throw new AppError(
+        `This contract has ${chunkCount} chunks, which exceeds the maximum of ${env.RISK_ANALYSIS_MAX_CHUNKS} chunks supported for risk analysis. Core RAG chat remains available for this contract.`,
+        400
+      );
+    }
+
+    // 8. Check per-user daily quota and global RAG-protected budget
+    const dailyUsage = await getUserDailyRiskAttempts(userId);
+    if (dailyUsage.remaining <= 0) {
+      throw new AppError(
+        `Daily risk analysis limit reached (${dailyUsage.limit} attempts per day).`,
+        429,
+        dailyUsage.retryAfterSeconds
+      );
+    }
+
+    await assertRiskAnalysisBudgetAvailable();
+
+    // 9. Atomically reserve concurrency slots, claim contract with runId, and reserve daily quota
+    const runId = randomUUID();
+    let slotClaim: RiskSlotClaim | null = null;
+    const previousStatus = contract.riskAnalysisStatus ?? 'not_started';
+
+    slotClaim = await acquireRiskAnalysisSlots(userId, contractId, runId);
+
+    const leaseExpiresAt = new Date(
+      now.getTime() + env.RISK_ANALYSIS_LEASE_DURATION_MS
+    );
+
+    const claimedContract = await ContractModel.findOneAndUpdate(
+      {
+        ...contractFilter,
+        status: 'ready',
+        $or: [
+          {
+            riskAnalysisStatus: {
+              $in: ['not_started', 'failed'],
+            },
+          },
+          {
+            riskAnalysisStatus: { $exists: false },
+          },
+          {
+            // Safe recovery of stale/abandoned processing states whose lease expired
+            riskAnalysisStatus: 'processing',
+            $or: [
+              { riskAnalysisLeaseExpiresAt: { $lte: now } },
+              { riskAnalysisLeaseExpiresAt: { $exists: false } },
+              { riskAnalysisLeaseExpiresAt: null },
+            ],
+          },
+        ],
+      },
+      {
+        $set: {
+          riskAnalysisStatus: 'processing',
+          riskAnalysisRunId: runId,
+          riskAnalysisStartedAt: now,
+          riskAnalysisLastAttemptAt: now,
+          riskAnalysisLeaseExpiresAt: leaseExpiresAt,
+          riskAnalysisLastError: null,
+        },
+        $inc: {
+          riskAnalysisAttempts: 1,
+        },
+      },
+      {
+        new: true,
+      }
+    );
+
+    if (!claimedContract) {
+      await releaseRiskAnalysisSlots(slotClaim);
+      throw new AppError(
+        'Risk analysis is already processing or the contract state has changed.',
+        409
+      );
+    }
+
+    let userAttemptReserved = false;
+    try {
+      await assertRiskAnalysisBudgetAvailable();
+      await reserveUserDailyRiskAttempt(userId);
+      userAttemptReserved = true;
+      await assertRiskAnalysisBudgetAvailable();
+    } catch (quotaErr) {
+      // Quota reservation failed before any Gemini API request was attempted —
+      // roll back both the user daily attempt (if incremented) and the contract claim cleanly
+      if (userAttemptReserved) {
+        try {
+          await rollbackUserDailyRiskAttempt(userId);
+        } catch (rollbackErr: any) {
+          console.error(
+            'Failed to roll back user daily risk attempt:',
+            rollbackErr?.message || rollbackErr
+          );
+        }
+      }
+      await ContractModel.updateOne(
+        {
+          ...contractFilter,
+          riskAnalysisRunId: runId,
+        },
+        {
+          $set: {
+            riskAnalysisStatus:
+              previousStatus === 'processing' ? 'failed' : previousStatus,
+            riskAnalysisRunId: null,
+            riskAnalysisLeaseExpiresAt: null,
+          },
+          $inc: {
+            riskAnalysisAttempts: -1,
+          },
+        }
+      );
+      await releaseRiskAnalysisSlots(slotClaim);
+      throw quotaErr;
+    }
+
+    // 10. Execute risk analysis service with renewable lease & batch checkpointing
+    try {
+      const risks = await analyzeContractRisks(contractId, {
+        checkpoint: claimedContract.riskAnalysisCheckpoint ?? null,
+        renewLease: async () => {
+          const nextExpiry = new Date(
+            Date.now() + env.RISK_ANALYSIS_LEASE_DURATION_MS
+          );
+          await Promise.all([
+            renewRiskAnalysisSlots(slotClaim),
+            ContractModel.updateOne(
+              { ...contractFilter, riskAnalysisRunId: runId },
+              { $set: { riskAnalysisLeaseExpiresAt: nextExpiry } }
+            ),
+          ]);
+        },
+        onBatchSuccess: async (checkpoint: RiskAnalysisCheckpoint) => {
+          await ContractModel.updateOne(
+            { ...contractFilter, riskAnalysisRunId: runId },
+            { $set: { riskAnalysisCheckpoint: checkpoint } }
+          );
+        },
+      });
+
+      // 11. Validate and save completed results guarded by runId ownership
+      const updatedContract = await ContractModel.findOneAndUpdate(
+        {
+          ...contractFilter,
+          status: 'ready',
+          riskAnalysisStatus: 'processing',
+          riskAnalysisRunId: runId,
+        },
+        {
+          $set: {
+            flaggedRisks: risks,
+            riskAnalysisStatus: 'completed',
+            riskAnalyzedAt: new Date(),
+            riskAnalysisLeaseExpiresAt: null,
+            riskAnalysisLastError: null,
+          },
+          $unset: {
+            riskAnalysisCheckpoint: 1,
+          },
+        },
+        {
+          new: true,
+          runValidators: true,
+        }
+      )
+        .select('riskAnalysisStatus riskAnalyzedAt flaggedRisks')
+        .lean();
+
+      if (!updatedContract) {
+        throw new AppError(
+          'Risk analysis run was superseded or contract is no longer available.',
+          409
+        );
+      }
+
+      // 13. Return final response
+      res.status(200).json({
+        success: true,
+        message: 'Risk analysis completed successfully.',
+        cached: false,
+        data: {
+          riskAnalysisStatus: updatedContract.riskAnalysisStatus,
+          riskAnalyzedAt: updatedContract.riskAnalyzedAt,
+          flaggedRisks: updatedContract.flaggedRisks,
+        },
+      });
+    } catch (error) {
+      // Mark as failed guarded strictly by runId; never refund consumed Gemini usage
+      const safeReason =
+        error instanceof AppError ? error.message.slice(0, 200) : 'Unexpected failure';
+
+      try {
+        await ContractModel.updateOne(
+          {
+            ...contractFilter,
+            riskAnalysisRunId: runId,
+          },
+          {
+            $set: {
+              riskAnalysisStatus: 'failed',
+              riskAnalysisLastAttemptAt: new Date(),
+              riskAnalysisLeaseExpiresAt: null,
+              riskAnalysisLastError: safeReason,
+            },
+          }
+        );
+      } catch (updateError) {
+        console.error('Failed to update risk analysis status after failure.');
+      }
+
+      if (error instanceof AppError) {
+        throw error;
+      }
+
+      throw new AppError(
+        'Risk analysis failed. Please try again later.',
+        500
+      );
+    } finally {
+      // 12. Always release concurrency reservations safely
+      await releaseRiskAnalysisSlots(slotClaim);
+    }
+  }
+);
+
+export const getContractRisks = asyncHandler(
+  async (req: Request, res: Response): Promise<void> => {
+
+    // 1. Validate authenticated user
+    const userId = req.userId;
+
+    if (!userId || !Types.ObjectId.isValid(userId)) {
+      throw new AppError('Unauthorized user.', 401);
+    }
+
+    // 2. Validate contract ID
+    const { contractId } = req.params;
+
+    if (
+      !contractId ||
+      typeof contractId !== 'string' ||
+      !Types.ObjectId.isValid(contractId)
+    ) {
+      throw new AppError('Invalid contract ID format.', 400);
+    }
+
+    // 3. Retrieve contract risk analysis
+    const contract = await ContractModel.findOne({
+      _id: new Types.ObjectId(contractId),
+      userId: new Types.ObjectId(userId),
+    })
+      .select('riskAnalysisStatus riskAnalyzedAt flaggedRisks')
+      .lean();
+
+    if (!contract) {
+      throw new AppError('Contract not found.', 404);
+    }
+
+    // 4. Return saved analysis
+    res.status(200).json({
+      success: true,
+      data: {
+        riskAnalysisStatus:
+          contract.riskAnalysisStatus ?? 'not_started',
+
+        riskAnalyzedAt:
+          contract.riskAnalyzedAt ?? null,
+
+        flaggedRisks:
+          contract.flaggedRisks ?? [],
+      },
+    });
+  }
+);

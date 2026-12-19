@@ -8,14 +8,15 @@ import {
 } from '../controllers/auth.controller';
 
 import { requireAuth } from '../middleware/auth.middleware';
+import { authRateLimiter } from '../middleware/rateLimit.middleware';
 
 const router = Router();
 
-router.post('/register', register);
-router.post('/login', login);
-router.post('/refresh', refreshAccessToken);
+router.post('/register', authRateLimiter, register);
+router.post('/login', authRateLimiter, login);
+router.post('/refresh', authRateLimiter, refreshAccessToken);
 
 // Protect logout with access-token authentication
-router.post('/logout', requireAuth, logout);
+router.post('/logout', authRateLimiter, requireAuth, logout);
 
 export default router;

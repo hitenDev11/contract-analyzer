@@ -6,12 +6,14 @@ import {
   getCitationSource
 } from '../controllers/chat.controller';
 import { requireAuth } from '../middleware/auth.middleware';
+import { chatRateLimiter } from '../middleware/rateLimit.middleware';
 
 const router = Router();
 
 router.post(
   '/contracts/:contractId/ask',
   requireAuth,
+  chatRateLimiter,
   askQuestion
 );
 
