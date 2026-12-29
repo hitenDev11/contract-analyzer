@@ -1,5 +1,7 @@
 import { createBrowserRouter } from "react-router-dom"
 
+import { ProtectedRoute } from "./ProtectedRoute"
+import { PublicRoute } from "./PublicRoute"
 import Login from "../pages/auth/Login"
 import Register from "../pages/auth/Register"
 import Dashboard from "../pages/dashboard/Dashboard"
@@ -12,39 +14,49 @@ import Profile from "../pages/profile/Profile"
 
 export const router = createBrowserRouter([
   {
-    path: "/login",
-    element: <Login />,
+    element: <PublicRoute />,
+    children: [
+      {
+        path: "/login",
+        element: <Login />,
+      },
+      {
+        path: "/register",
+        element: <Register />,
+      },
+    ],
   },
   {
-    path: "/register",
-    element: <Register />,
-  },
-  {
-    path: "/",
-    element: <Dashboard />,
-  },
-  {
-    path: "/contracts",
-    element: <Contracts />,
-  },
-  {
-    path: "/contracts/upload",
-    element: <UploadContract />,
-  },
-  {
-    path: "/contracts/:contractId",
-    element: <ContractDetails />,
-  },
-  {
-    path: "/chat/:contractId",
-    element: <ContractChat />,
-  },
-  {
-    path: "/risks/:contractId",
-    element: <RiskAnalysis />,
-  },
-  {
-    path: "/profile",
-    element: <Profile />,
+    element: <ProtectedRoute />,
+    children: [
+      {
+        path: "/",
+        element: <Dashboard />,
+      },
+      {
+        path: "/contracts",
+        element: <Contracts />,
+      },
+      {
+        path: "/contracts/upload",
+        element: <UploadContract />,
+      },
+      {
+        path: "/contracts/:contractId",
+        element: <ContractDetails />,
+      },
+      {
+        path: "/chat/:contractId",
+        element: <ContractChat />,
+      },
+      {
+        path: "/risks/:contractId",
+        element: <RiskAnalysis />,
+      },
+      {
+        path: "/profile",
+        element: <Profile />,
+      },
+    ],
   },
 ])

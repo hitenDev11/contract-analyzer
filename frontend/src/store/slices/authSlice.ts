@@ -16,6 +16,7 @@ export interface AuthState {
   user: User | null
   accessToken: string | null
   isAuthenticated: boolean
+  isInitializing: boolean
   loading: boolean
   error: string | null
 }
@@ -24,6 +25,7 @@ const initialState: AuthState = {
   user: null,
   accessToken: null,
   isAuthenticated: false,
+  isInitializing: true,
   loading: false,
   error: null,
 }
@@ -114,6 +116,7 @@ const authSlice = createSlice({
       state.user = action.payload.user
       state.accessToken = action.payload.accessToken
       state.isAuthenticated = true
+      state.isInitializing = false
       state.error = null
     },
     setAccessToken: (state, action: PayloadAction<string | null>) => {
@@ -124,6 +127,7 @@ const authSlice = createSlice({
       state.user = null
       state.accessToken = null
       state.isAuthenticated = false
+      state.isInitializing = false
       state.loading = false
       state.error = null
     },
@@ -143,6 +147,7 @@ const authSlice = createSlice({
         state.user = action.payload.user
         state.accessToken = action.payload.accessToken
         state.isAuthenticated = true
+        state.isInitializing = false
         state.error = null
       })
       .addCase(registerUser.rejected, (state, action) => {
@@ -160,6 +165,7 @@ const authSlice = createSlice({
         state.user = action.payload.user
         state.accessToken = action.payload.accessToken
         state.isAuthenticated = true
+        state.isInitializing = false
         state.error = null
       })
       .addCase(loginUser.rejected, (state, action) => {
@@ -185,11 +191,13 @@ const authSlice = createSlice({
 
       // Refresh session (bootstrap / cookie restore)
       .addCase(refreshSession.pending, (state) => {
+        state.isInitializing = true
         state.loading = true
         state.error = null
       })
       .addCase(refreshSession.fulfilled, (state, action) => {
         state.loading = false
+        state.isInitializing = false
         state.user = action.payload.user
         state.accessToken = action.payload.accessToken
         state.isAuthenticated = true
@@ -197,6 +205,7 @@ const authSlice = createSlice({
       })
       .addCase(refreshSession.rejected, (state) => {
         state.loading = false
+        state.isInitializing = false
         state.user = null
         state.accessToken = null
         state.isAuthenticated = false
@@ -209,6 +218,7 @@ const authSlice = createSlice({
       })
       .addCase(logoutUser.fulfilled, (state) => {
         state.loading = false
+        state.isInitializing = false
         state.user = null
         state.accessToken = null
         state.isAuthenticated = false
