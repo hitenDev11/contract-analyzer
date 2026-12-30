@@ -1,6 +1,10 @@
 import api from "./api"
 import type {
+  AnalyzeContractResponse,
   DashboardMetrics,
+  DeleteContractResponse,
+  GetContractByIdResponse,
+  GetContractRisksResponse,
   GetContractsParams,
   GetContractsResponse,
 } from "../types/contract.types"
@@ -29,7 +33,47 @@ export const getDashboardMetrics = async (): Promise<DashboardMetrics> => {
   }
 }
 
+export const deleteContract = async (
+  contractId: string
+): Promise<DeleteContractResponse> => {
+  const response = await api.delete<DeleteContractResponse>(
+    `/contracts/${contractId}`
+  )
+  return response.data
+}
+
+export const getContractById = async (
+  contractId: string
+): Promise<GetContractByIdResponse> => {
+  const response = await api.get<GetContractByIdResponse>(
+    `/contracts/${contractId}`
+  )
+  return response.data
+}
+
+export const getContractRisks = async (
+  contractId: string
+): Promise<GetContractRisksResponse> => {
+  const response = await api.get<GetContractRisksResponse>(
+    `/contracts/${contractId}/risks`
+  )
+  return response.data
+}
+
+export const analyzeContractRisks = async (
+  contractId: string
+): Promise<AnalyzeContractResponse> => {
+  const response = await api.post<AnalyzeContractResponse>(
+    `/contracts/${contractId}/analyze`
+  )
+  return response.data
+}
+
 export const contractService = {
   getUserContracts,
   getDashboardMetrics,
+  deleteContract,
+  getContractById,
+  getContractRisks,
+  analyzeContractRisks,
 }

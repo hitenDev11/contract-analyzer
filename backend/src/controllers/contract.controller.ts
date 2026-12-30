@@ -1,7 +1,11 @@
 import { Request, Response } from 'express';
 import { randomUUID } from 'crypto';
 import fs from 'fs';
-import ContractModel, { RiskAnalysisCheckpoint } from '../models/contract.model';
+import ContractModel, {
+  RiskAnalysisCheckpoint,
+  RiskAnalysisStatus,
+  RiskLevel,
+} from '../models/contract.model';
 import ContractChunkModel from '../models/contract-chunks.model';
 import { extractTextFromPDF, splitIntoChunks } from '../services/pdfParser.service';
 import { getEmbedding, TaskType } from '../services/aiClient.service';
@@ -229,6 +233,65 @@ export const uploadContract = asyncHandler(async (req: Request, res: Response): 
   }
 });
 
+export interface ContractRiskSummary {
+  high: number;
+  medium: number;
+  low: number;
+}
+
+interface ContractListDoc {
+  _id: Types.ObjectId | string;
+  fileName: string;
+  status: 'processing' | 'ready' | 'failed';
+  createdAt?: Date | string;
+  riskAnalysisStatus?: RiskAnalysisStatus | null;
+  riskAnalyzedAt?: Date | string | null;
+  flaggedRisks?: Array<{ riskLevel?: RiskLevel | string }>;
+}
+
+const VALID_RISK_ANALYSIS_STATUSES: ReadonlySet<RiskAnalysisStatus> = new Set([
+  'not_started',
+  'processing',
+  'completed',
+  'failed',
+]);
+
+export function buildContractListItem(doc: ContractListDoc) {
+  const riskAnalysisStatus: RiskAnalysisStatus =
+    doc.riskAnalysisStatus && VALID_RISK_ANALYSIS_STATUSES.has(doc.riskAnalysisStatus)
+      ? doc.riskAnalysisStatus
+      : doc.riskAnalyzedAt
+        ? 'completed'
+        : 'not_started';
+
+  const riskSummary: ContractRiskSummary = {
+    high: 0,
+    medium: 0,
+    low: 0,
+  };
+
+  if (riskAnalysisStatus === 'completed' && Array.isArray(doc.flaggedRisks)) {
+    for (const risk of doc.flaggedRisks) {
+      if (risk?.riskLevel === 'high') {
+        riskSummary.high += 1;
+      } else if (risk?.riskLevel === 'medium') {
+        riskSummary.medium += 1;
+      } else if (risk?.riskLevel === 'low') {
+        riskSummary.low += 1;
+      }
+    }
+  }
+
+  return {
+    _id: doc._id,
+    fileName: doc.fileName,
+    status: doc.status,
+    createdAt: doc.createdAt,
+    riskAnalysisStatus,
+    riskSummary,
+  };
+}
+
 export const getUserContracts = asyncHandler(
   async (req: Request, res: Response): Promise<void> => {
 
@@ -248,6 +311,7 @@ export const getUserContracts = asyncHandler(
       limit = '10',
       search = '',
       status,
+      riskLevel,
       sort = 'newest',
     } = req.query;
 
@@ -285,6 +349,8 @@ export const getUserContracts = asyncHandler(
       userId: Types.ObjectId;
       fileName?: { $regex: string; $options: string };
       status?: 'processing' | 'ready' | 'failed';
+      riskAnalysisStatus?: RiskAnalysisStatus;
+      'flaggedRisks.riskLevel'?: RiskLevel;
     } = {
       userId: new Types.ObjectId(userId),
     };
@@ -318,17 +384,34 @@ export const getUserContracts = asyncHandler(
       filter.status = status;
     }
 
-    // 7. Validate sorting
+    // 7. Apply risk-level filter
+    if (riskLevel !== undefined) {
+      if (
+        riskLevel !== 'all' &&
+        riskLevel !== 'high' &&
+        riskLevel !== 'medium' &&
+        riskLevel !== 'low'
+      ) {
+        throw new AppError('Invalid risk level filter.', 400);
+      }
+
+      if (riskLevel !== 'all') {
+        filter.riskAnalysisStatus = 'completed';
+        filter['flaggedRisks.riskLevel'] = riskLevel;
+      }
+    }
+
+    // 8. Validate sorting
     if (sort !== 'newest' && sort !== 'oldest') {
       throw new AppError('Invalid sort value.', 400);
     }
 
     const sortOrder = sort === 'oldest' ? 1 : -1;
 
-    // 8. Fetch contracts and total count
-    const [contracts, totalContracts] = await Promise.all([
+    // 9. Fetch contracts and total count
+    const [rawContracts, totalContracts] = await Promise.all([
       ContractModel.find(filter)
-        .select('_id fileName status createdAt')
+        .select('_id fileName status createdAt riskAnalysisStatus riskAnalyzedAt flaggedRisks.riskLevel')
         .sort({
           createdAt: sortOrder,
           _id: sortOrder,
@@ -340,12 +423,16 @@ export const getUserContracts = asyncHandler(
       ContractModel.countDocuments(filter),
     ]);
 
-    // 9. Calculate pagination metadata
+    const contracts = rawContracts.map((doc) =>
+      buildContractListItem(doc as unknown as ContractListDoc)
+    );
+
+    // 10. Calculate pagination metadata
     const totalPages = Math.ceil(
       totalContracts / limitNumber
     );
 
-    // 10. Send response
+    // 11. Send response
     res.status(200).json({
       success: true,
       contracts,
