@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom"
+  import { Link } from "react-router-dom"
 import { ArrowRight, FileText, FileUp } from "lucide-react"
 
 import type { ContractStatus, ContractSummary } from "../../types/contract.types"
@@ -38,6 +38,123 @@ function formatUploadDate(dateStr: string): string {
     day: "numeric",
     year: "numeric",
   }).format(date)
+}
+
+function renderRiskSummary(contract: ContractSummary) {
+  const { riskAnalysisStatus, riskSummary, status, _id } = contract
+
+  if (riskAnalysisStatus === "completed") {
+    const high = riskSummary?.high ?? 0
+    const medium = riskSummary?.medium ?? 0
+    const low = riskSummary?.low ?? 0
+
+    let label = "No Risks"
+    let badgeClass = "bg-[#C5FFC8] text-[#002109]"
+    let dotClass = "bg-[#006E2D]"
+
+    if (high > 0) {
+      label = "High Risk"
+      badgeClass = "bg-[#FFDAD6] text-[#410002]"
+      dotClass = "bg-[#BF0715]"
+    } else if (medium > 0) {
+      label = "Medium Risk"
+      badgeClass = "bg-[#FFDCC3] text-[#2F1500]"
+      dotClass = "bg-[#904D00]"
+    } else if (low > 0) {
+      label = "Low Risk"
+      badgeClass = "bg-[#C5FFC8] text-[#002109]"
+      dotClass = "bg-[#006E2D]"
+    }
+
+    const badge = (
+      <span
+        role="status"
+        className={cn(
+          "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-semibold leading-[14px] tracking-[0.2px]",
+          badgeClass
+        )}
+      >
+        <span
+          className={cn("w-1.5 h-1.5 rounded-full", dotClass)}
+          aria-hidden="true"
+        />
+        <span>{label}</span>
+      </span>
+    )
+
+    if (status === "ready") {
+      return (
+        <Link
+          to={`/risks/${_id}`}
+          className="hover:opacity-90 transition-opacity duration-150"
+          title="View risk analysis"
+        >
+          {badge}
+        </Link>
+      )
+    }
+
+    return badge
+  }
+
+  if (riskAnalysisStatus === "processing") {
+    return (
+      <span
+        role="status"
+        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E2DFFF] text-[#1D00A5] text-[12px] font-semibold leading-[14px] tracking-[0.2px]"
+      >
+        <span
+          className="w-1.5 h-1.5 rounded-full bg-[#4F46E5]"
+          aria-hidden="true"
+        />
+        <span>Analyzing</span>
+      </span>
+    )
+  }
+
+  if (riskAnalysisStatus === "failed") {
+    return (
+      <div className="inline-flex items-center gap-2">
+        <span
+          role="status"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FFDAD6] text-[#410002] text-[12px] font-semibold leading-[14px] tracking-[0.2px]"
+        >
+          <span
+            className="w-1.5 h-1.5 rounded-full bg-[#BF0715]"
+            aria-hidden="true"
+          />
+          <span>Analysis Failed</span>
+        </span>
+        {status === "ready" && (
+          <Link
+            to={`/risks/${_id}`}
+            className="text-[12px] font-medium text-[#4F46E5] hover:underline"
+          >
+            Retry
+          </Link>
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <div className="inline-flex items-center gap-2">
+      <span
+        role="status"
+        className="inline-flex items-center px-2.5 py-1 rounded-full bg-[#F1F5F9] text-[#475569] text-[12px] font-semibold leading-[14px] tracking-[0.2px]"
+      >
+        Not Analyzed
+      </span>
+      {status === "ready" && (
+        <Link
+          to={`/risks/${_id}`}
+          className="text-[12px] font-medium text-[#4F46E5] hover:underline"
+        >
+          Analyze
+        </Link>
+      )}
+    </div>
+  )
 }
 
 export function RecentContractsTable({
@@ -131,7 +248,7 @@ export function RecentContractsTable({
                   scope="col"
                   className="px-5 py-3.5 text-[12px] font-medium tracking-[0.1px] text-[#475569]"
                 >
-                  Risk Analysis
+                  Risk Summary
                 </th>
                 <th
                   scope="col"
@@ -156,12 +273,20 @@ export function RecentContractsTable({
                           className="w-5 h-5 text-[#4F46E5] shrink-0"
                           aria-hidden="true"
                         />
-                        <Link
-                          to={`/contracts/${contract._id}`}
-                          className="text-[14px] font-medium leading-5 text-[#0F172A] hover:text-[#4F46E5] transition-colors duration-150"
-                        >
-                          {contract.fileName}
-                        </Link>
+                        <div className="flex flex-col min-w-0">
+                          <Link
+                            to={`/contracts/${contract._id}`}
+                            className="text-[14px] font-medium leading-5 text-[#0F172A] hover:text-[#4F46E5] transition-colors duration-150 truncate"
+                          >
+                            {contract.fileName}
+                          </Link>
+                          <span className="text-[12px] leading-4 text-[#475569] truncate">
+                            Counterparty:{" "}
+                            {contract.counterparty?.trim()
+                              ? contract.counterparty
+                              : "Not available"}
+                          </span>
+                        </div>
                       </div>
                     </td>
                     <td className="px-5 py-4 text-[#475569] tabular-nums whitespace-nowrap">
@@ -188,16 +313,7 @@ export function RecentContractsTable({
                       </span>
                     </td>
                     <td className="px-5 py-4 whitespace-nowrap">
-                      {contract.status === "ready" ? (
-                        <Link
-                          to={`/risks/${contract._id}`}
-                          className="text-[13px] font-medium text-[#4F46E5] hover:underline"
-                        >
-                          View / Analyze
-                        </Link>
-                      ) : (
-                        <span className="text-[13px] text-[#64748B]">—</span>
-                      )}
+                      {renderRiskSummary(contract)}
                     </td>
                     <td className="px-5 py-4 text-right whitespace-nowrap">
                       <Link

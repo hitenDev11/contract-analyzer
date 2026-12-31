@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import {
   AlertCircle,
+  AlertTriangle,
   CheckCircle2,
   Clock,
   FileText,
@@ -22,6 +23,7 @@ const INITIAL_METRICS: DashboardMetrics = {
   totalContracts: 0,
   readyContracts: 0,
   processingContracts: 0,
+  totalHighRiskClauses: 0,
   recentContracts: [],
 }
 
@@ -153,7 +155,7 @@ export default function Dashboard() {
         {/* Key Metrics Grid */}
         <section
           aria-label="Contract metrics"
-          className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch"
+          className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 items-stretch"
         >
           <MetricCard
             title="Total Uploaded Contracts"
@@ -190,6 +192,31 @@ export default function Dashboard() {
               metrics.processingContracts === 0
                 ? "text-[#006E2D]"
                 : "text-[#904D00]"
+            }
+            loading={loading}
+          />
+
+          <MetricCard
+            title="High-Risk Clauses Detected"
+            value={metrics.totalHighRiskClauses}
+            icon={<AlertTriangle className="w-5 h-5" aria-hidden="true" />}
+            iconContainerClassName="bg-[#FFDAD6] text-[#BF0715]"
+            metaText={
+              metrics.totalHighRiskClauses > 0
+                ? "Review findings"
+                : "Across analyzed contracts"
+            }
+            metaClassName={
+              metrics.totalHighRiskClauses > 0
+                ? "text-[#BF0715]"
+                : "text-[#475569]"
+            }
+            metaLinkTo={
+              metrics.totalHighRiskClauses > 0
+                ? latestReadyContract
+                  ? `/risks/${latestReadyContract._id}`
+                  : "/contracts"
+                : undefined
             }
             loading={loading}
           />

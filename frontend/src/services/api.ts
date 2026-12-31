@@ -89,6 +89,10 @@ const api = axios.create({
 
 api.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
+    if (config.data instanceof FormData) {
+      config.headers.delete("Content-Type")
+    }
+
     const token = authHandlers?.getAccessToken() ?? null
     if (token && !shouldSkipRefresh(config.url)) {
       config.headers.Authorization = `Bearer ${token}`

@@ -233,6 +233,92 @@ export const uploadContract = asyncHandler(async (req: Request, res: Response): 
   }
 });
 
+export const getDashboardSummary = asyncHandler(
+  async (req: Request, res: Response): Promise<void> => {
+    const userId = req.userId;
+
+    if (!userId || !Types.ObjectId.isValid(userId)) {
+      throw new AppError(
+        'Unauthorized: A valid authenticated user ID is required.',
+        401
+      );
+    }
+
+    const [aggregated] = await ContractModel.aggregate<{
+      totalContracts: number;
+      readyContracts: number;
+      processingContracts: number;
+      totalHighRiskClauses: number;
+    }>([
+      {
+        $match: {
+          userId: new Types.ObjectId(userId),
+        },
+      },
+      {
+        $project: {
+          status: 1,
+          highRiskCount: {
+            $cond: [
+              {
+                $or: [
+                  { $eq: ['$riskAnalysisStatus', 'completed'] },
+                  {
+                    $and: [
+                      {
+                        $eq: [
+                          { $ifNull: ['$riskAnalysisStatus', null] },
+                          null,
+                        ],
+                      },
+                      {
+                        $ne: [{ $ifNull: ['$riskAnalyzedAt', null] }, null],
+                      },
+                    ],
+                  },
+                ],
+              },
+              {
+                $size: {
+                  $filter: {
+                    input: { $ifNull: ['$flaggedRisks', []] },
+                    as: 'risk',
+                    cond: { $eq: ['$$risk.riskLevel', 'high'] },
+                  },
+                },
+              },
+              0,
+            ],
+          },
+        },
+      },
+      {
+        $group: {
+          _id: null,
+          totalContracts: { $sum: 1 },
+          readyContracts: {
+            $sum: { $cond: [{ $eq: ['$status', 'ready'] }, 1, 0] },
+          },
+          processingContracts: {
+            $sum: { $cond: [{ $eq: ['$status', 'processing'] }, 1, 0] },
+          },
+          totalHighRiskClauses: { $sum: '$highRiskCount' },
+        },
+      },
+    ]);
+
+    res.status(200).json({
+      success: true,
+      summary: {
+        totalContracts: aggregated?.totalContracts ?? 0,
+        readyContracts: aggregated?.readyContracts ?? 0,
+        processingContracts: aggregated?.processingContracts ?? 0,
+        totalHighRiskClauses: aggregated?.totalHighRiskClauses ?? 0,
+      },
+    });
+  }
+);
+
 export interface ContractRiskSummary {
   high: number;
   medium: number;

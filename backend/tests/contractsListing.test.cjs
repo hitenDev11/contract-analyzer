@@ -7,6 +7,7 @@ const { Types } = require('mongoose');
 const ContractModel = require('../dist/models/contract.model').default;
 const {
   buildContractListItem,
+  getDashboardSummary,
   getUserContracts,
 } = require('../dist/controllers/contract.controller');
 
@@ -253,5 +254,58 @@ test('getUserContracts treats riskLevel=all as unfiltered by risk level and reje
   } finally {
     ContractModel.find = origFind;
     ContractModel.countDocuments = origCountDocuments;
+  }
+});
+
+test('getDashboardSummary aggregates counts for the authenticated user and defaults to zeros when empty', async () => {
+  const origAggregate = ContractModel.aggregate;
+  const userId = new Types.ObjectId().toString();
+  let capturedPipeline = null;
+
+  ContractModel.aggregate = async (pipeline) => {
+    capturedPipeline = pipeline;
+    return [
+      {
+        _id: null,
+        totalContracts: 8,
+        readyContracts: 6,
+        processingContracts: 1,
+        totalHighRiskClauses: 11,
+      },
+    ];
+  };
+
+  try {
+    const res = createMockRes();
+    await invokeHandler(getDashboardSummary, { userId }, res);
+
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.body, {
+      success: true,
+      summary: {
+        totalContracts: 8,
+        readyContracts: 6,
+        processingContracts: 1,
+        totalHighRiskClauses: 11,
+      },
+    });
+    assert.equal(capturedPipeline[0].$match.userId.toString(), userId);
+
+    ContractModel.aggregate = async () => [];
+    const emptyRes = createMockRes();
+    await invokeHandler(getDashboardSummary, { userId }, emptyRes);
+
+    assert.equal(emptyRes.statusCode, 200);
+    assert.deepEqual(emptyRes.body, {
+      success: true,
+      summary: {
+        totalContracts: 0,
+        readyContracts: 0,
+        processingContracts: 0,
+        totalHighRiskClauses: 0,
+      },
+    });
+  } finally {
+    ContractModel.aggregate = origAggregate;
   }
 });

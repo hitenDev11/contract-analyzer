@@ -19,6 +19,7 @@ export interface ContractRiskSummary {
 export interface ContractSummary {
   _id: string
   fileName: string
+  counterparty?: string | null
   status: ContractStatus
   createdAt: string
   riskAnalysisStatus: RiskAnalysisStatus
@@ -49,10 +50,23 @@ export interface GetContractsResponse {
   pagination: ContractPagination
 }
 
+export interface DashboardSummary {
+  totalContracts: number
+  readyContracts: number
+  processingContracts: number
+  totalHighRiskClauses: number
+}
+
+export interface GetDashboardSummaryResponse {
+  success: boolean
+  summary: DashboardSummary
+}
+
 export interface DashboardMetrics {
   totalContracts: number
   readyContracts: number
   processingContracts: number
+  totalHighRiskClauses: number
   recentContracts: ContractSummary[]
 }
 
@@ -77,10 +91,19 @@ export interface FlaggedRisk {
 export interface ContractDetail {
   _id: string
   fileName: string
+  counterparty?: string | null
   status: ContractStatus
   flaggedRisks: FlaggedRisk[]
+  summary?: string | null
+  chunksCount?: number | null
+  ragIndexed?: boolean
   createdAt: string
   updatedAt: string
+}
+
+export interface DownloadContractResponse {
+  success: boolean
+  downloadUrl: string
 }
 
 export interface GetContractByIdResponse {
@@ -104,4 +127,13 @@ export interface AnalyzeContractResponse {
   message: string
   cached?: boolean
   data: ContractRisksData
+}
+
+export interface UploadContractResponse {
+  success: boolean
+  message: string
+  contractId: string
+  fileName: string
+  status: ContractStatus
+  chunksCount: number
 }

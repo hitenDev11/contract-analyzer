@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import {
   uploadContract,
+  getDashboardSummary,
   getUserContracts,
   getContractById,
   deleteContract,
@@ -20,6 +21,7 @@ const router = Router();
 router.use(requireAuth);
 
 router.post('/upload', uploadRateLimiter, upload.single('file'), uploadContract);
+router.get('/summary', getDashboardSummary);
 router.get('/', getUserContracts);
 router.get('/:contractId', getContractById);
 router.delete('/:contractId', deleteContract);
