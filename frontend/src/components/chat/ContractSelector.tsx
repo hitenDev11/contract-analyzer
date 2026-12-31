@@ -1,0 +1,44 @@
+import type { ContractSummary } from "../../types/contract.types"
+
+interface ContractSelectorProps {
+  contracts: ContractSummary[]
+  selectedContractId: string
+  loading: boolean
+  disabled?: boolean
+  onSelect: (contractId: string) => void
+}
+
+export function ContractSelector({
+  contracts,
+  selectedContractId,
+  loading,
+  disabled = false,
+  onSelect,
+}: ContractSelectorProps) {
+  if (loading && contracts.length === 0) {
+    return (
+      <div className="h-9 w-56 rounded-[8px] bg-[#E2E8F0] animate-pulse" />
+    )
+  }
+
+  return (
+    <select
+      aria-label="Select contract for chat"
+      value={selectedContractId}
+      onChange={(e) => onSelect(e.target.value)}
+      disabled={disabled || contracts.length === 0}
+      className="w-full sm:w-auto sm:max-w-xs rounded-[8px] border border-[#E2E8F0] bg-white px-3 py-2 text-[13px] font-medium text-[#0F172A] focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/20 focus:outline-none disabled:opacity-60 cursor-pointer"
+    >
+      {contracts.length === 0 ? (
+        <option value="">No contracts available</option>
+      ) : (
+        contracts.map((contract) => (
+          <option key={contract._id} value={contract._id}>
+            {contract.fileName}
+            {contract.status !== "ready" ? ` (${contract.status})` : ""}
+          </option>
+        ))
+      )}
+    </select>
+  )
+}
