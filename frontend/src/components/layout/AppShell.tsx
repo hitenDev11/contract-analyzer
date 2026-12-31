@@ -20,6 +20,7 @@ import { cn } from "../../lib/utilis"
 interface AppShellProps {
   children: ReactNode
   latestReadyContractId?: string | null
+  mainClassName?: string
 }
 
 function getInitials(name?: string | null): string {
@@ -30,7 +31,11 @@ function getInitials(name?: string | null): string {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
 }
 
-export function AppShell({ children, latestReadyContractId }: AppShellProps) {
+export function AppShell({
+  children,
+  latestReadyContractId,
+  mainClassName,
+}: AppShellProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const user = useAppSelector((state) => state.auth.user)
   const handleLogout = useLogout()
@@ -228,7 +233,7 @@ export function AppShell({ children, latestReadyContractId }: AppShellProps) {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 min-w-0 p-6 lg:p-8">
+      <main className={cn("flex-1 min-w-0 p-6 lg:p-8", mainClassName)}>
         <div className="max-w-7xl mx-auto">{children}</div>
       </main>
     </div>
