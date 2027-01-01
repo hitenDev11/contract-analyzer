@@ -8,7 +8,7 @@ export function AccountSecurity({ isAuthenticated }: AccountSecurityProps) {
   return (
     <section
       aria-label="Account security"
-      className="bg-white border border-[#CBD5E1] rounded-[12px] p-6 shadow-[0_2px_6px_rgba(15,23,42,0.05)] flex flex-col gap-5"
+      className="bg-white border border-[#CBD5E1] rounded-[12px] p-4 sm:p-6 shadow-[0_2px_6px_rgba(15,23,42,0.05)] flex flex-col gap-4 sm:gap-5"
     >
       <div className="flex items-center gap-2.5 pb-4 border-b border-[#E2E8F0]">
         <Shield className="w-5 h-5 text-[#4F46E5]" aria-hidden="true" />

@@ -40,14 +40,14 @@ export function ChatMessage({ contractId, message }: ChatMessageProps) {
   if (message.role === "user") {
     return (
       <div className="flex justify-end">
-        <div className="flex items-start gap-2.5 max-w-[85%] sm:max-w-[75%]">
-          <div className="rounded-[12px] rounded-tr-[4px] bg-[#4F46E5] text-white px-4 py-3 shadow-sm">
-            <p className="text-[14px] leading-6 whitespace-pre-wrap break-words">
+        <div className="flex items-start gap-2 sm:gap-2.5 max-w-[85%] sm:max-w-[75%] min-w-0">
+          <div className="rounded-[12px] rounded-tr-[4px] bg-[#4F46E5] text-white px-3.5 py-2 sm:px-4 sm:py-3 shadow-sm min-w-0">
+            <p className="text-[13px] sm:text-[14px] leading-5 sm:leading-6 whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
               {message.content}
             </p>
           </div>
-          <div className="w-8 h-8 rounded-full bg-[#E2DFFF] text-[#1D00A5] flex items-center justify-center shrink-0 mt-0.5">
-            <User className="w-4 h-4" aria-hidden="true" />
+          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#E2DFFF] text-[#1D00A5] flex items-center justify-center shrink-0 mt-0.5">
+            <User className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
           </div>
         </div>
       </div>
@@ -73,12 +73,12 @@ export function ChatMessage({ contractId, message }: ChatMessageProps) {
 
   return (
     <div className="flex justify-start">
-      <div className="flex items-start gap-2.5 max-w-[95%] sm:max-w-[85%]">
-        <div className="w-8 h-8 rounded-full bg-[#9CF2E8]/70 text-[#00201D] flex items-center justify-center shrink-0 mt-0.5">
-          <Bot className="w-4 h-4" aria-hidden="true" />
+      <div className="flex items-start gap-2 sm:gap-2.5 w-full max-w-full sm:max-w-[85%] min-w-0">
+        <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#9CF2E8]/70 text-[#00201D] flex items-center justify-center shrink-0 mt-0.5">
+          <Bot className="w-3.5 h-3.5 sm:w-4 sm:h-4" aria-hidden="true" />
         </div>
 
-        <article className="bg-white border border-[#E2E8F0] rounded-[12px] rounded-tl-[4px] p-4 sm:p-5 shadow-[0_1px_2px_rgba(15,23,42,0.05)] flex flex-col gap-3.5 min-w-0">
+        <article className="flex-1 bg-white border border-[#E2E8F0] rounded-[12px] rounded-tl-[4px] p-3 sm:p-5 shadow-[0_1px_2px_rgba(15,23,42,0.05)] flex flex-col gap-2.5 sm:gap-3.5 min-w-0">
           {/* Assistant Header & Confidence Badge */}
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[12px] font-semibold text-[#475569]">
@@ -116,7 +116,7 @@ export function ChatMessage({ contractId, message }: ChatMessageProps) {
           )}
 
           {/* Answer Text */}
-          <div className="text-[14px] leading-6 text-[#0F172A] whitespace-pre-wrap break-words">
+          <div className="text-[13px] sm:text-[14px] leading-5 sm:leading-6 text-[#0F172A] whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
             {message.content}
           </div>
 

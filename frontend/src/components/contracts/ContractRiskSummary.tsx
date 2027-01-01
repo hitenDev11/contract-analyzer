@@ -59,7 +59,7 @@ export function ContractRiskSummary({
   return (
     <section
       aria-label="Risk summary"
-      className="bg-white border border-[#E2E8F0] rounded-[12px] p-6 shadow-sm flex flex-col gap-5"
+      className="bg-white border border-[#E2E8F0] rounded-[12px] p-4 sm:p-6 shadow-sm flex flex-col gap-4 sm:gap-5"
     >
       <div className="flex items-center justify-between gap-4">
         <h2 className="text-[20px] leading-7 tracking-[-0.25px] font-semibold text-[#0F172A]">
@@ -157,63 +157,63 @@ export function ContractRiskSummary({
       ) : (
         <div className="flex flex-col gap-5">
           {/* 4 Severity Count Cards */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-            <div className="rounded-[8px] bg-[#FFDAD6]/50 border border-[#BF0715]/15 p-4 flex flex-col gap-1.5">
-              <div className="flex items-center justify-between gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3.5">
+            <div className="rounded-[8px] bg-[#FFDAD6]/50 border border-[#BF0715]/15 p-3 sm:p-4 flex flex-col gap-1 sm:gap-1.5">
+              <div className="flex items-center justify-between gap-1.5">
                 <span className="text-[12px] font-medium text-[#410002]">
                   High Risk
                 </span>
                 <AlertCircle
-                  className="w-[18px] h-[18px] text-[#BF0715]"
+                  className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-[#BF0715] shrink-0"
                   aria-hidden="true"
                 />
               </div>
-              <span className="text-[24px] leading-8 font-semibold text-[#410002] tabular-nums">
+              <span className="text-[20px] sm:text-[24px] leading-7 sm:leading-8 font-semibold text-[#410002] tabular-nums">
                 {riskCounts.high}
               </span>
             </div>
 
-            <div className="rounded-[8px] bg-[#FFDCC3]/50 border border-[#904D00]/15 p-4 flex flex-col gap-1.5">
-              <div className="flex items-center justify-between gap-2">
+            <div className="rounded-[8px] bg-[#FFDCC3]/50 border border-[#904D00]/15 p-3 sm:p-4 flex flex-col gap-1 sm:gap-1.5">
+              <div className="flex items-center justify-between gap-1.5">
                 <span className="text-[12px] font-medium text-[#2F1500]">
                   Medium Risk
                 </span>
                 <AlertTriangle
-                  className="w-[18px] h-[18px] text-[#904D00]"
+                  className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-[#904D00] shrink-0"
                   aria-hidden="true"
                 />
               </div>
-              <span className="text-[24px] leading-8 font-semibold text-[#2F1500] tabular-nums">
+              <span className="text-[20px] sm:text-[24px] leading-7 sm:leading-8 font-semibold text-[#2F1500] tabular-nums">
                 {riskCounts.medium}
               </span>
             </div>
 
-            <div className="rounded-[8px] bg-[#C5FFC8]/50 border border-[#006E2D]/15 p-4 flex flex-col gap-1.5">
-              <div className="flex items-center justify-between gap-2">
+            <div className="rounded-[8px] bg-[#C5FFC8]/50 border border-[#006E2D]/15 p-3 sm:p-4 flex flex-col gap-1 sm:gap-1.5">
+              <div className="flex items-center justify-between gap-1.5">
                 <span className="text-[12px] font-medium text-[#002109]">
                   Low Risk
                 </span>
                 <CheckCircle2
-                  className="w-[18px] h-[18px] text-[#006E2D]"
+                  className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-[#006E2D] shrink-0"
                   aria-hidden="true"
                 />
               </div>
-              <span className="text-[24px] leading-8 font-semibold text-[#002109] tabular-nums">
+              <span className="text-[20px] sm:text-[24px] leading-7 sm:leading-8 font-semibold text-[#002109] tabular-nums">
                 {riskCounts.low}
               </span>
             </div>
 
-            <div className="rounded-[8px] bg-[#F1F5F9] border border-[#E2E8F0] p-4 flex flex-col gap-1.5">
-              <div className="flex items-center justify-between gap-2">
+            <div className="rounded-[8px] bg-[#F1F5F9] border border-[#E2E8F0] p-3 sm:p-4 flex flex-col gap-1 sm:gap-1.5">
+              <div className="flex items-center justify-between gap-1.5">
                 <span className="text-[12px] font-medium text-[#475569]">
                   Total Risks
                 </span>
                 <ShieldAlert
-                  className="w-[18px] h-[18px] text-[#4F46E5]"
+                  className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-[#4F46E5] shrink-0"
                   aria-hidden="true"
                 />
               </div>
-              <span className="text-[24px] leading-8 font-semibold text-[#0F172A] tabular-nums">
+              <span className="text-[20px] sm:text-[24px] leading-7 sm:leading-8 font-semibold text-[#0F172A] tabular-nums">
                 {totalRisks}
               </span>
             </div>

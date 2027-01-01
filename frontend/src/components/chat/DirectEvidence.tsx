@@ -45,7 +45,7 @@ export function DirectEvidence({ evidence }: DirectEvidenceProps) {
         {items.map((quote, idx) => (
           <blockquote
             key={`${idx}-${quote.slice(0, 20)}`}
-            className="bg-[#F8FAFC] border border-[#E2E8F0] border-l-[3px] border-l-[#4F46E5] rounded-r-[8px] px-3.5 py-2.5 font-mono text-[12px] leading-5 text-[#0F172A]"
+            className="bg-[#F8FAFC] border border-[#E2E8F0] border-l-[3px] border-l-[#4F46E5] rounded-r-[8px] px-3 py-2 sm:px-3.5 sm:py-2.5 font-mono text-[12px] leading-5 text-[#0F172A] break-words [overflow-wrap:anywhere]"
           >
             &ldquo;{quote}&rdquo;
           </blockquote>

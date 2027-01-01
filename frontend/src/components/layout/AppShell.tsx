@@ -92,7 +92,7 @@ export function AppShell({
   const closeMobileMenu = () => setMobileMenuOpen(false)
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-[#F8FAFC] text-[#0F172A]">
+    <div className="min-h-screen flex flex-col lg:flex-row bg-[#F8FAFC] text-[#0F172A] overflow-x-hidden">
       {/* Mobile Top Bar */}
       <header className="lg:hidden flex items-center justify-between px-4 py-3 bg-white border-b border-[#E2E8F0] sticky top-0 z-30">
         <Link
@@ -134,7 +134,7 @@ export function AppShell({
       {/* Persistent Sidebar Navigation */}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 w-60 bg-white border-r border-[#E2E8F0] p-4 z-40 flex flex-col justify-between transition-transform duration-200 lg:static lg:translate-x-0 lg:min-h-screen lg:flex-shrink-0",
+          "fixed inset-y-0 left-0 w-60 max-w-[85vw] overflow-y-auto bg-white border-r border-[#E2E8F0] p-4 z-40 flex flex-col justify-between transition-transform duration-200 lg:static lg:translate-x-0 lg:min-h-screen lg:flex-shrink-0",
           mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
@@ -233,7 +233,7 @@ export function AppShell({
       </aside>
 
       {/* Main Content */}
-      <main className={cn("flex-1 min-w-0 p-6 lg:p-8", mainClassName)}>
+      <main className={cn("flex-1 min-w-0 p-4 sm:p-6 lg:p-8", mainClassName)}>
         <div className="max-w-7xl mx-auto">{children}</div>
       </main>
     </div>

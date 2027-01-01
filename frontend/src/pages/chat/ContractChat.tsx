@@ -43,10 +43,53 @@ export default function ContractChat() {
 
   const sendInFlightRef = useRef(false)
   const activeContractIdRef = useRef<string | undefined>(contractId)
+  const initialViewportHeightRef = useRef<number | null>(null)
+  const [mobileViewportHeight, setMobileViewportHeight] = useState<
+    number | null
+  >(null)
+  const [isViewportShrunk, setIsViewportShrunk] = useState(false)
+  const [isInputFocused, setIsInputFocused] = useState(false)
 
   useEffect(() => {
     activeContractIdRef.current = contractId
   }, [contractId])
+
+  // Track visualViewport height on mobile so keyboard open/close resizes the chat cleanly
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!vv) return
+
+    if (initialViewportHeightRef.current === null) {
+      initialViewportHeightRef.current = Math.round(vv.height)
+    }
+
+    const updateHeight = () => {
+      if (window.innerWidth >= 1024) {
+        setMobileViewportHeight(null)
+        setIsViewportShrunk(false)
+        return
+      }
+      const nextHeight = Math.round(vv.height)
+      if (
+        initialViewportHeightRef.current === null ||
+        nextHeight > initialViewportHeightRef.current
+      ) {
+        initialViewportHeightRef.current = nextHeight
+      }
+      setMobileViewportHeight(nextHeight)
+      setIsViewportShrunk(
+        initialViewportHeightRef.current - nextHeight > 120
+      )
+    }
+
+    updateHeight()
+    vv.addEventListener("resize", updateHeight)
+    return () => {
+      vv.removeEventListener("resize", updateHeight)
+    }
+  }, [])
+
+  const isMobileKeyboardOpen = isInputFocused || isViewportShrunk
 
   // Load user's contracts for the contract selector
   useEffect(() => {
@@ -264,11 +307,19 @@ export default function ContractChat() {
 
   return (
     <AppShell
+      mainClassName="!py-2 sm:!py-6 lg:!py-8"
       latestReadyContractId={
         isContractReady ? selectedContract?._id ?? null : null
       }
     >
-      <div className="flex flex-col gap-4 h-[calc(100vh-5.5rem)] lg:h-[calc(100vh-4rem)] min-h-[540px] animate-page-fade">
+      <div
+        style={
+          isViewportShrunk && mobileViewportHeight
+            ? { height: `${Math.max(220, mobileViewportHeight - 73)}px` }
+            : undefined
+        }
+        className="flex flex-col gap-2 sm:gap-4 h-[calc(100dvh-4.5625rem)] lg:h-[calc(100dvh-4rem)] min-h-0 lg:min-h-[540px] animate-page-fade"
+      >
         <ChatHeader
           contracts={selectorContracts}
           selectedContract={selectedContract}
@@ -277,6 +328,7 @@ export default function ContractChat() {
           isSending={isSending}
           hasMessages={messages.length > 0}
           isClearing={isClearing}
+          isMobileKeyboardOpen={isMobileKeyboardOpen}
           onSelectContract={handleSelectContract}
           onClearChat={() => void handleClearChat()}
         />
@@ -365,7 +417,7 @@ export default function ContractChat() {
             <>
               {/* Conversation Area */}
               {messages.length === 0 && !isSending ? (
-                <div className="flex-1 overflow-y-auto">
+                <div className="flex-1 min-h-0 overflow-y-auto">
                   <ChatEmptyState
                     contractName={selectedContract?.fileName}
                     disabled={!isContractReady || isSending}
@@ -412,12 +464,14 @@ export default function ContractChat() {
                 value={inputValue}
                 disabled={!isContractReady || historyLoading}
                 isSending={isSending}
+                isMobileKeyboardOpen={isMobileKeyboardOpen}
                 placeholder={
                   isContractReady
                     ? "Ask a question about this contract..."
                     : "Select a ready contract to ask questions..."
                 }
                 onChange={setInputValue}
+                onFocusChange={setIsInputFocused}
                 onSubmit={() => void handleSubmitQuestion()}
               />
             </>

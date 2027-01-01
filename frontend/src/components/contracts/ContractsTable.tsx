@@ -223,7 +223,82 @@ export function ContractsTable({
           </div>
         )
       ) : (
-        <table className="w-full text-left border-collapse">
+        <>
+          {/* Mobile Card List */}
+          <div className="md:hidden divide-y divide-[#E2E8F0]">
+            {contracts.map((contract) => {
+              const statusInfo =
+                STATUS_BADGE_MAP[contract.status] ?? STATUS_BADGE_MAP.processing
+              const isAnyDeleting = deletingContractId !== null
+              const isRowDeleting = deletingContractId === contract._id
+
+              return (
+                <div key={contract._id} className="p-4 flex flex-col gap-3">
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <FileText
+                      className="w-5 h-5 text-[#4F46E5] shrink-0 mt-0.5"
+                      aria-hidden="true"
+                    />
+                    <div className="flex flex-col min-w-0 flex-1">
+                      <Link
+                        to={`/contracts/${contract._id}`}
+                        className="text-[14px] font-medium leading-5 text-[#0F172A] hover:text-[#4F46E5] break-words [overflow-wrap:anywhere]"
+                      >
+                        {contract.fileName}
+                      </Link>
+                      <span className="text-[12px] text-[#64748B] tabular-nums">
+                        {formatUploadDate(contract.createdAt)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      role="status"
+                      className={cn(
+                        "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-semibold leading-[14px]",
+                        statusInfo.badgeClass
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "w-1.5 h-1.5 rounded-full",
+                          statusInfo.dotClass
+                        )}
+                        aria-hidden="true"
+                      />
+                      <span>{statusInfo.label}</span>
+                    </span>
+                    {renderRiskCell(contract)}
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2 pt-1.5 border-t border-[#F1F5F9]">
+                    <Link
+                      to={`/contracts/${contract._id}`}
+                      className={cn(
+                        "inline-flex items-center px-3 py-1.5 rounded-[8px] text-[#4F46E5] hover:bg-[#E2DFFF]/40 text-[13px] font-medium",
+                        isAnyDeleting && "pointer-events-none opacity-50"
+                      )}
+                    >
+                      View
+                    </Link>
+                    <button
+                      type="button"
+                      disabled={isAnyDeleting}
+                      onClick={() => onDeleteClick(contract)}
+                      className="inline-flex items-center px-3 py-1.5 rounded-[8px] text-[#BF0715] hover:bg-[#FFDAD6]/50 disabled:opacity-50 text-[13px] font-medium cursor-pointer"
+                    >
+                      {isRowDeleting ? "Deleting..." : "Delete"}
+                    </button>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full text-left border-collapse">
           <thead className="bg-[#F1F5F9] border-b border-[#E2E8F0]">
             <tr>
               <th
@@ -336,6 +411,8 @@ export function ContractsTable({
             })}
           </tbody>
         </table>
+          </div>
+        </>
       )}
     </div>
   )

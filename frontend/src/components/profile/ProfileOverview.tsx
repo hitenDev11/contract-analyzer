@@ -19,7 +19,7 @@ export function ProfileOverview({
   return (
     <section
       aria-label="Profile overview"
-      className="bg-white border border-[#CBD5E1] rounded-[12px] p-6 shadow-[0_2px_6px_rgba(15,23,42,0.05)]"
+      className="bg-white border border-[#CBD5E1] rounded-[12px] p-4 sm:p-6 shadow-[0_2px_6px_rgba(15,23,42,0.05)]"
     >
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-4 min-w-0">

@@ -82,7 +82,7 @@ export function RiskCard({ risk, index }: RiskCardProps) {
   return (
     <article
       className={cn(
-        "bg-white border border-[#E2E8F0] rounded-[12px] p-6 shadow-sm flex flex-col gap-4",
+        "bg-white border border-[#E2E8F0] rounded-[12px] p-4 sm:p-6 shadow-sm flex flex-col gap-3.5 sm:gap-4",
         severity.borderAccentClass
       )}
     >
@@ -124,18 +124,18 @@ export function RiskCard({ risk, index }: RiskCardProps) {
       </div>
 
       {/* Clause Summary & Explanation */}
-      <div className="flex flex-col gap-2">
-        <h3 className="text-[16px] leading-6 font-semibold text-[#0F172A]">
+      <div className="flex flex-col gap-2 min-w-0">
+        <h3 className="text-[15px] sm:text-[16px] leading-6 font-semibold text-[#0F172A] break-words [overflow-wrap:anywhere]">
           {risk.clauseSummary}
         </h3>
-        <p className="text-[14px] leading-6 text-[#475569]">
+        <p className="text-[13px] sm:text-[14px] leading-6 text-[#475569] break-words [overflow-wrap:anywhere]">
           {risk.explanation}
         </p>
       </div>
 
       {/* Direct Evidence */}
       {evidenceList.length > 0 && (
-        <div className="flex flex-col gap-2 pt-1">
+        <div className="flex flex-col gap-2 pt-1 min-w-0">
           <div className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.4px] text-[#475569]">
             <Quote className="w-3.5 h-3.5 text-[#4F46E5]" aria-hidden="true" />
             <span>Direct Contract Evidence</span>
@@ -144,7 +144,7 @@ export function RiskCard({ risk, index }: RiskCardProps) {
             {evidenceList.map((quote, idx) => (
               <blockquote
                 key={`${idx}-${quote.slice(0, 24)}`}
-                className="bg-[#F8FAFC] border border-[#E2E8F0] border-l-[3px] border-l-[#4F46E5] rounded-r-[8px] px-4 py-3 text-[13px] leading-5 text-[#0F172A] font-mono"
+                className="bg-[#F8FAFC] border border-[#E2E8F0] border-l-[3px] border-l-[#4F46E5] rounded-r-[8px] px-3.5 py-2.5 sm:px-4 sm:py-3 text-[12px] sm:text-[13px] leading-5 text-[#0F172A] font-mono break-words [overflow-wrap:anywhere]"
               >
                 &ldquo;{quote}&rdquo;
               </blockquote>

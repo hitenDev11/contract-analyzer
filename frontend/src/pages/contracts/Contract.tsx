@@ -224,9 +224,9 @@ export default function Contract() {
         {/* Search and Filter Toolbar */}
         <section
           aria-label="Search and filter contracts"
-          className="bg-white border border-[#E2E8F0] rounded-[12px] p-4 shadow-sm flex flex-col md:flex-row items-stretch md:items-center gap-3"
+          className="bg-white border border-[#E2E8F0] rounded-[12px] p-3.5 sm:p-4 shadow-sm flex flex-col md:flex-row items-stretch md:items-center gap-3"
         >
-          <label className="flex-1 relative flex items-center">
+          <label className="flex-1 relative flex items-center min-w-0">
             <span className="sr-only">Search contracts</span>
             <Search
               className="w-[18px] h-[18px] text-[#64748B] absolute left-3.5 pointer-events-none"
@@ -242,13 +242,13 @@ export default function Contract() {
             />
           </label>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3">
             <select
               aria-label="Filter by risk level"
               value={riskLevelFilter}
               onChange={(e) => handleRiskLevelChange(e.target.value)}
               disabled={loading || deletingContractId !== null}
-              className="rounded-[8px] border border-[#E2E8F0] bg-white px-3.5 py-2 text-[12px] font-medium text-[#0F172A] focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/20 focus:outline-none disabled:opacity-60 cursor-pointer"
+              className="w-full sm:w-auto rounded-[8px] border border-[#E2E8F0] bg-white px-3 py-2 text-[12px] font-medium text-[#0F172A] focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/20 focus:outline-none disabled:opacity-60 cursor-pointer"
             >
               <option value="all">All Risk Levels</option>
               <option value="high">High Risk</option>
@@ -261,7 +261,7 @@ export default function Contract() {
               value={statusFilter}
               onChange={(e) => handleStatusChange(e.target.value)}
               disabled={loading || deletingContractId !== null}
-              className="rounded-[8px] border border-[#E2E8F0] bg-white px-3.5 py-2 text-[12px] font-medium text-[#0F172A] focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/20 focus:outline-none disabled:opacity-60 cursor-pointer"
+              className="w-full sm:w-auto rounded-[8px] border border-[#E2E8F0] bg-white px-3 py-2 text-[12px] font-medium text-[#0F172A] focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/20 focus:outline-none disabled:opacity-60 cursor-pointer"
             >
               <option value="all">All Statuses</option>
               <option value="ready">Ready</option>
@@ -274,7 +274,7 @@ export default function Contract() {
               value={sortOrder}
               onChange={(e) => handleSortChange(e.target.value)}
               disabled={loading || deletingContractId !== null}
-              className="rounded-[8px] border border-[#E2E8F0] bg-white px-3.5 py-2 text-[12px] font-medium text-[#0F172A] focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/20 focus:outline-none disabled:opacity-60 cursor-pointer"
+              className="col-span-2 sm:col-span-1 w-full sm:w-auto rounded-[8px] border border-[#E2E8F0] bg-white px-3 py-2 text-[12px] font-medium text-[#0F172A] focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/20 focus:outline-none disabled:opacity-60 cursor-pointer"
             >
               <option value="newest">Newest First</option>
               <option value="oldest">Oldest First</option>

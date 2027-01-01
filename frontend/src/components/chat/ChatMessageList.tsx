@@ -47,7 +47,7 @@ export function ChatMessageList({
     <div
       ref={containerRef}
       onScroll={handleScroll}
-      className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 flex flex-col gap-5"
+      className="flex-1 overflow-y-auto px-3 sm:px-6 pt-3 pb-4 sm:py-5 flex flex-col gap-3 sm:gap-5"
     >
       {messages.map((msg) => (
         <ChatMessage key={msg.id} contractId={contractId} message={msg} />

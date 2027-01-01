@@ -54,7 +54,7 @@ export function CitationCard({
         type="button"
         onClick={() => void handleToggle()}
         aria-expanded={expanded}
-        className="w-full px-3 py-2 flex items-center justify-between gap-2 text-left hover:bg-[#F1F5F9] transition-colors duration-150 cursor-pointer"
+        className="w-full px-2.5 py-1.5 sm:px-3 sm:py-2 flex items-center justify-between gap-2 text-left hover:bg-[#F1F5F9] transition-colors duration-150 cursor-pointer"
       >
         <div className="flex items-center gap-2 min-w-0">
           <FileText
@@ -85,7 +85,7 @@ export function CitationCard({
       </button>
 
       {expanded && (
-        <div className="px-3 py-2.5 border-t border-[#E2E8F0] bg-white">
+        <div className="px-2.5 py-2 sm:px-3 sm:py-2.5 border-t border-[#E2E8F0] bg-white">
           {loading ? (
             <div className="flex items-center gap-2 text-[12px] text-[#475569]">
               <Loader2
@@ -97,7 +97,7 @@ export function CitationCard({
           ) : error ? (
             <p className="text-[12px] text-[#BF0715]">{error}</p>
           ) : fetchedText ? (
-            <p className="font-mono text-[12px] leading-5 text-[#0F172A] whitespace-pre-wrap">
+            <p className="font-mono text-[12px] leading-5 text-[#0F172A] whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
               {fetchedText}
             </p>
           ) : (

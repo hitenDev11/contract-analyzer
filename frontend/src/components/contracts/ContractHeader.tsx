@@ -160,10 +160,13 @@ export function ContractHeader({
         <span>Back to My Contracts</span>
       </Link>
 
-      <header className="bg-white border border-[#E2E8F0] rounded-[12px] p-6 shadow-sm flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5">
+      <header className="bg-white border border-[#E2E8F0] rounded-[12px] p-4 sm:p-6 shadow-sm flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 sm:gap-5">
         <div className="flex flex-col gap-2.5 min-w-0">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-[24px] leading-8 tracking-[-0.4px] font-semibold text-[#0F172A] break-words">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 min-w-0">
+            <h1
+              title={contract.fileName}
+              className="text-[20px] sm:text-[24px] leading-7 sm:leading-8 tracking-[-0.4px] font-semibold text-[#0F172A] break-words [overflow-wrap:anywhere] min-w-0"
+            >
               {contract.fileName}
             </h1>
 
@@ -214,14 +217,14 @@ export function ContractHeader({
               <span>Uploaded {formatDate(contract.createdAt)}</span>
             </span>
 
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[8px] bg-[#F1F5F9] border border-[#E2E8F0] font-mono text-[12px] font-medium text-[#475569]">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[8px] bg-[#F1F5F9] border border-[#E2E8F0] font-mono text-[11px] sm:text-[12px] font-medium text-[#475569] max-w-full break-all">
               ID: {contract._id}
             </span>
           </div>
         </div>
 
         {/* Quick Actions & Three-Dot Menu */}
-        <div className="flex flex-wrap items-center gap-2.5 flex-shrink-0">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5 flex-shrink-0">
           {isReady && riskAnalysisStatus === "completed" && !effectiveAnalyzing && (
             <>
               <Link
@@ -294,7 +297,7 @@ export function ContractHeader({
           )}
 
           {/* Three-Dot Dropdown Menu */}
-          <div className="relative" ref={menuContainerRef}>
+          <div className="relative ml-auto sm:ml-0" ref={menuContainerRef}>
             <button
               type="button"
               aria-label="Contract actions"

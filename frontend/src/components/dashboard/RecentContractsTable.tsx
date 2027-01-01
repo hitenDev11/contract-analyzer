@@ -163,9 +163,9 @@ export function RecentContractsTable({
 }: RecentContractsTableProps) {
   return (
     <section aria-label="Recent contracts" className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4">
         <div>
-          <h2 className="text-[20px] leading-7 tracking-[-0.25px] font-semibold text-[#0F172A]">
+          <h2 className="text-[18px] sm:text-[20px] leading-7 tracking-[-0.25px] font-semibold text-[#0F172A]">
             Recent Contracts
           </h2>
           <p className="text-[13px] leading-[18px] text-[#475569]">
@@ -175,7 +175,7 @@ export function RecentContractsTable({
         </div>
         <Link
           to="/contracts"
-          className="inline-flex items-center gap-1 text-[14px] font-medium leading-5 text-[#4F46E5] hover:underline shrink-0"
+          className="inline-flex items-center gap-1 text-[14px] font-medium leading-5 text-[#4F46E5] hover:underline shrink-0 self-start sm:self-auto"
         >
           <span>View all contracts</span>
           <ArrowRight className="w-[18px] h-[18px]" aria-hidden="true" />
@@ -223,7 +223,76 @@ export function RecentContractsTable({
             </Link>
           </div>
         ) : (
-          <table className="w-full text-left border-collapse">
+          <>
+            {/* Mobile Card List */}
+            <div className="md:hidden divide-y divide-[#E2E8F0]">
+              {contracts.map((contract) => {
+                const statusInfo =
+                  STATUS_BADGE_MAP[contract.status] ?? STATUS_BADGE_MAP.processing
+                return (
+                  <div key={contract._id} className="p-4 flex flex-col gap-3">
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      <FileText
+                        className="w-5 h-5 text-[#4F46E5] shrink-0 mt-0.5"
+                        aria-hidden="true"
+                      />
+                      <div className="flex flex-col min-w-0 flex-1">
+                        <Link
+                          to={`/contracts/${contract._id}`}
+                          className="text-[14px] font-medium leading-5 text-[#0F172A] hover:text-[#4F46E5] break-words [overflow-wrap:anywhere]"
+                        >
+                          {contract.fileName}
+                        </Link>
+                        <span className="text-[12px] leading-4 text-[#475569]">
+                          Counterparty:{" "}
+                          {contract.counterparty?.trim()
+                            ? contract.counterparty
+                            : "Not available"}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          role="status"
+                          className={cn(
+                            "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-semibold leading-[14px]",
+                            statusInfo.badgeClass
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              "w-1.5 h-1.5 rounded-full",
+                              statusInfo.dotClass
+                            )}
+                            aria-hidden="true"
+                          />
+                          <span>{statusInfo.label}</span>
+                        </span>
+                        {renderRiskSummary(contract)}
+                      </div>
+                      <span className="text-[12px] text-[#64748B] tabular-nums">
+                        {formatUploadDate(contract.createdAt)}
+                      </span>
+                    </div>
+
+                    <div className="flex justify-end pt-1 border-t border-[#F1F5F9]">
+                      <Link
+                        to={`/contracts/${contract._id}`}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-[8px] text-[#4F46E5] hover:bg-[#E2DFFF]/40 text-[13px] font-medium"
+                      >
+                        View
+                      </Link>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse">
             <thead className="bg-[#F1F5F9] border-b border-[#E2E8F0]">
               <tr>
                 <th
@@ -328,6 +397,8 @@ export function RecentContractsTable({
               })}
             </tbody>
           </table>
+            </div>
+          </>
         )}
       </div>
     </section>

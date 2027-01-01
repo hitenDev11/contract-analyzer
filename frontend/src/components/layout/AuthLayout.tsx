@@ -18,7 +18,7 @@ export function AuthLayout({
       {/* LEFT SECTION: Brand, Headline & Animated AI Document Illustration */}
       <section
         aria-label="ContractIQ Overview"
-        className="md:col-span-6 lg:col-span-6 relative overflow-hidden bg-[#F1F5F9]/70 border-b md:border-b-0 md:border-r border-[#E2E8F0] flex flex-col justify-between p-6 sm:p-8 lg:p-12"
+        className="md:col-span-6 lg:col-span-6 relative overflow-hidden bg-[#F1F5F9]/70 border-b md:border-b-0 md:border-r border-[#E2E8F0] flex flex-col justify-between p-5 sm:p-8 lg:p-12"
       >
         {/* Subtle Animated Decorative Background Elements (Indigo & Teal) */}
         <div

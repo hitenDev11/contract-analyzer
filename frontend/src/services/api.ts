@@ -1,7 +1,7 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios"
 import type { ApiErrorResponse, RefreshTokenResponse } from "@/types/auth.types"
 
-const API_BASE_URL = "http://localhost:5000/api"
+const API_BASE_URL = "http://192.168.29.15:5000/api"
 
 interface RetryableRequestConfig extends InternalAxiosRequestConfig {
   _retry?: boolean

@@ -253,7 +253,7 @@ export default function UploadContract() {
           {/* Upload Card */}
           <section
             aria-label="PDF Upload"
-            className="xl:col-span-7 bg-white border border-[#E2E8F0] rounded-[12px] p-6 shadow-sm flex flex-col gap-5"
+            className="xl:col-span-7 bg-white border border-[#E2E8F0] rounded-[12px] p-4 sm:p-6 shadow-sm flex flex-col gap-4 sm:gap-5"
           >
             {/* Dropzone */}
             <div
@@ -261,7 +261,7 @@ export default function UploadContract() {
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
               className={cn(
-                "rounded-[12px] border-2 border-dashed p-8 text-center flex flex-col items-center justify-center gap-3 transition-colors duration-150",
+                "rounded-[12px] border-2 border-dashed p-5 sm:p-8 text-center flex flex-col items-center justify-center gap-3 transition-colors duration-150",
                 isDragging
                   ? "border-[#4F46E5] bg-[#E2DFFF]/25"
                   : "border-[#CBD5E1] bg-[#F8FAFC] hover:border-[#4F46E5]/60",
@@ -430,7 +430,7 @@ export default function UploadContract() {
             )}
 
             {/* Submit Button */}
-            <div className="flex items-center justify-between gap-3 pt-1">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
               <p className="text-[12px] text-[#64748B]">
                 Risk analysis is not run automatically on upload.
               </p>
@@ -438,7 +438,7 @@ export default function UploadContract() {
                 type="button"
                 disabled={!selectedFile || isUploading}
                 onClick={() => void handleUpload()}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-[8px] bg-[#4F46E5] text-white text-[14px] font-medium shadow-sm hover:opacity-95 disabled:opacity-50 disabled:pointer-events-none transition-opacity duration-150 cursor-pointer shrink-0"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-[8px] bg-[#4F46E5] text-white text-[14px] font-medium shadow-sm hover:opacity-95 disabled:opacity-50 disabled:pointer-events-none transition-opacity duration-150 cursor-pointer shrink-0"
               >
                 {isUploading ? (
                   <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />

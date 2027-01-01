@@ -271,14 +271,14 @@ export default function RiskAnalysis() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
             {selectorContracts.length > 0 && (
               <select
                 aria-label="Select contract"
                 value={contractId ?? ""}
                 onChange={(e) => handleContractSwitch(e.target.value)}
                 disabled={isAnalyzing}
-                className="max-w-xs rounded-[8px] border border-[#E2E8F0] bg-white px-3.5 py-2 text-[13px] font-medium text-[#0F172A] focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/20 focus:outline-none disabled:opacity-60 cursor-pointer"
+                className="w-full sm:w-auto sm:max-w-xs min-w-0 rounded-[8px] border border-[#E2E8F0] bg-white px-3.5 py-2 text-[13px] font-medium text-[#0F172A] focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/20 focus:outline-none disabled:opacity-60 cursor-pointer"
               >
                 {selectorContracts.map((c) => (
                   <option key={c._id} value={c._id}>

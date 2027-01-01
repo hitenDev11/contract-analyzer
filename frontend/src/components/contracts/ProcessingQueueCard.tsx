@@ -174,7 +174,7 @@ export function ProcessingQueueCard({
                       aria-hidden="true"
                     />
                     <div className="flex flex-col min-w-0">
-                      <span className="text-[14px] font-medium text-[#0F172A] truncate">
+                      <span className="text-[14px] font-medium text-[#0F172A] break-words [overflow-wrap:anywhere]">
                         {contract.fileName}
                       </span>
                       <div className="flex flex-wrap items-center gap-2 text-[12px] text-[#64748B] tabular-nums">

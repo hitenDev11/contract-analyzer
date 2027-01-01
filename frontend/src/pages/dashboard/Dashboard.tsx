@@ -95,22 +95,22 @@ export default function Dashboard() {
 
   return (
     <AppShell latestReadyContractId={latestReadyContract?._id ?? null}>
-      <div className="flex flex-col gap-8 animate-page-fade">
+      <div className="flex flex-col gap-5 sm:gap-8 animate-page-fade">
         {/* Welcome Section & Quick Actions */}
         <header className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <h1 className="text-[24px] leading-8 tracking-[-0.4px] font-semibold text-[#0F172A] text-balance">
+          <div className="flex flex-col gap-1 min-w-0">
+            <h1 className="text-[22px] sm:text-[24px] leading-7 sm:leading-8 tracking-[-0.4px] font-semibold text-[#0F172A] text-balance">
               Welcome back, {getFirstName(user?.name)}
             </h1>
-            <p className="text-[14px] leading-5 text-[#475569] text-pretty">
+            <p className="text-[13px] sm:text-[14px] leading-5 text-[#475569] text-pretty">
               Monitor contract risk exposure, review AI-extracted clauses, and
               query your document repository.
             </p>
           </div>
-          <div className="flex items-center gap-3 flex-shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 flex-shrink-0">
             <Link
               to={askAiTarget}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[8px] bg-white text-[#0F172A] border border-[#E2E8F0] shadow-sm hover:bg-[#F1F5F9] focus-visible:outline-2 focus-visible:outline-[#4F46E5] transition-colors duration-150 whitespace-nowrap text-[14px] font-medium leading-5"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[8px] bg-white text-[#0F172A] border border-[#E2E8F0] shadow-sm hover:bg-[#F1F5F9] focus-visible:outline-2 focus-visible:outline-[#4F46E5] transition-colors duration-150 whitespace-nowrap text-[14px] font-medium leading-5"
             >
               <Sparkles
                 className="w-[18px] h-[18px] text-[#4F46E5]"
@@ -120,7 +120,7 @@ export default function Dashboard() {
             </Link>
             <Link
               to="/contracts/upload"
-              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[8px] bg-[#4F46E5] text-white shadow-sm hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5] transition-opacity duration-150 whitespace-nowrap text-[14px] font-medium leading-5"
+              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-[8px] bg-[#4F46E5] text-white shadow-sm hover:opacity-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4F46E5] transition-opacity duration-150 whitespace-nowrap text-[14px] font-medium leading-5"
             >
               <FileUp className="w-[18px] h-[18px]" aria-hidden="true" />
               <span>Upload Contract</span>
@@ -155,7 +155,7 @@ export default function Dashboard() {
         {/* Key Metrics Grid */}
         <section
           aria-label="Contract metrics"
-          className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 items-stretch"
+          className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 sm:gap-6 items-stretch"
         >
           <MetricCard
             title="Total Uploaded Contracts"

@@ -147,7 +147,7 @@ export function FlaggedClauseCard({
               {evidenceList.map((quote, idx) => (
                 <p
                   key={`${idx}-${quote.slice(0, 20)}`}
-                  className="font-mono text-[12px] leading-4 text-[#0F172A]"
+                  className="font-mono text-[12px] leading-4 text-[#0F172A] break-words [overflow-wrap:anywhere]"
                 >
                   &ldquo;{quote}&rdquo;
                 </p>
